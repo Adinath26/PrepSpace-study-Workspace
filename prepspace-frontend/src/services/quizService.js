@@ -13,9 +13,10 @@ export const getQuiz = async (id) => {
   return data.quiz ?? data;
 };
 
-export const saveQuiz = async ({ documentId, title, questions }) => {
+export const saveQuiz = async ({ documentId, notebookId, title, questions }) => {
   const { data } = await axiosInstance.post(API_PATHS.QUIZZES.CREATE, {
     documentId,
+    notebookId,
     title,
     questions,
   });

@@ -1,64 +1,58 @@
-import React, { useState } from "react";
-import { IoDownloadOutline, IoWarningOutline } from "react-icons/io5";
-import { BASE_URL } from "../../utils/apiPaths";
+import { useEffect, useState } from "react";
+import { IoOpenOutline, IoWarningOutline } from "react-icons/io5";
+import { getDocumentFile } from "../../services/documentService";
 import Spinner from "../common/Spinner";
 
-// Resolves relative fileUrl values ("/uploads/x.pdf") against the API origin,
-// while leaving fully-qualified URLs (e.g. S3/object storage links) untouched.
-const resolveUrl = (fileUrl) => {
-  if (!fileUrl) return null;
-  if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
-  return `${BASE_URL}${fileUrl.startsWith("/") ? "" : "/"}${fileUrl}`;
-};
+// The file is fetched with the auth header, then shown from a local blob URL.
+// `target` is { page, nonce }; a new nonce re-opens the same page.
+const PdfViewer = ({ documentId, title, target }) => {
+  const [file, setFile] = useState({ id: null, url: null, failed: false });
 
-const PdfViewer = ({ fileUrl, title }) => {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const src = resolveUrl(fileUrl);
+  useEffect(() => {
+    let url;
+    let cancelled = false;
+    getDocumentFile(documentId)
+      .then((blob) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setFile({ id: documentId, url, failed: false });
+      })
+      .catch(() => !cancelled && setFile({ id: documentId, url: null, failed: true }));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [documentId]);
 
-  if (!src) {
+  if (file.id !== documentId) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-ink-300">
-        <IoWarningOutline size={28} />
-        <p className="text-sm">This resource has no file to preview.</p>
+      <div className="grid h-full place-items-center">
+        <Spinner label="Loading document…" />
+      </div>
+    );
+  }
+  if (file.failed) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-ink-500">
+        <IoWarningOutline size={28} className="text-clay" />
+        <p className="text-sm">Couldn&rsquo;t load the PDF.</p>
       </div>
     );
   }
 
-  if (failed) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-ink-500">
-        <IoWarningOutline size={28} className="text-clay" />
-        <p className="text-sm">The preview couldn't load in-browser.</p>
-        <a href={src} target="_blank" rel="noreferrer" className="btn-secondary">
-          <IoDownloadOutline size={16} /> Open PDF in a new tab
+  const page = target?.page || 1;
+  const src = `${file.url}#page=${page}`;
+  return (
+    <div className="flex h-full flex-col bg-paper-200">
+      <div className="flex items-center justify-between px-3 py-1.5 text-xs text-ink-500">
+        <span className="truncate">
+          {title} · page {page}
+        </span>
+        <a href={src} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-pine">
+          <IoOpenOutline /> Open in tab
         </a>
       </div>
-    );
-  }
-
-  return (
-    <div className="relative h-full w-full bg-paper-200">
-      {!loaded && (
-        <div className="absolute inset-0 grid place-items-center">
-          <Spinner label="Loading document…" />
-        </div>
-      )}
-      <object
-        data={src}
-        type="application/pdf"
-        className="h-full w-full"
-        onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
-        aria-label={title}
-      >
-        <div className="flex h-full flex-col items-center justify-center gap-3 text-ink-500">
-          <p className="text-sm">Your browser can't preview PDFs inline.</p>
-          <a href={src} target="_blank" rel="noreferrer" className="btn-secondary">
-            <IoDownloadOutline size={16} /> Open PDF
-          </a>
-        </div>
-      </object>
+      <iframe key={`${src}-${target?.nonce}`} src={src} title={title} className="w-full flex-1" />
     </div>
   );
 };

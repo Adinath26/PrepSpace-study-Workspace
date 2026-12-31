@@ -3,6 +3,54 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --paper: 247 245 239;
+    --paper-50: 255 255 255;
+    --paper-100: 253 252 250;
+    --paper-200: 240 237 227;
+    --ink: 28 35 51;
+    --ink-700: 43 50 71;
+    --ink-500: 75 84 104;
+    --ink-300: 136 144 160;
+    --pine: 47 93 80;
+    --pine-50: 234 241 238;
+    --pine-100: 211 227 220;
+    --pine-400: 62 122 105;
+    --pine-600: 38 78 67;
+    --pine-700: 27 57 49;
+    --brass: 201 161 90;
+    --brass-100: 243 231 206;
+    --brass-400: 217 181 121;
+    --brass-600: 169 127 60;
+    --clay: 179 66 60;
+    --clay-100: 245 218 216;
+    --line: 228 224 214;
+    color-scheme: light;
+  }
+  :root.dark {
+    --paper: 20 24 31;
+    --paper-50: 28 33 43;
+    --paper-100: 24 29 38;
+    --paper-200: 38 44 56;
+    --ink: 236 234 227;
+    --ink-700: 226 224 217;
+    --ink-500: 179 185 198;
+    --ink-300: 127 135 152;
+    --pine: 111 179 159;
+    --pine-50: 31 48 44;
+    --pine-100: 43 69 62;
+    --pine-400: 90 156 137;
+    --pine-600: 133 196 177;
+    --pine-700: 168 214 200;
+    --brass: 217 181 121;
+    --brass-100: 58 48 32;
+    --brass-400: 217 181 121;
+    --brass-600: 224 190 132;
+    --clay: 224 122 115;
+    --clay-100: 61 36 34;
+    --line: 49 56 69;
+    color-scheme: dark;
+  }
   html {
     @apply scroll-smooth;
   }
@@ -16,7 +64,7 @@
     @apply bg-brass-100 text-ink-700;
   }
   *:focus-visible {
-    outline: 2px solid #2F5D50;
+    outline: 2px solid rgb(var(--pine));
     outline-offset: 2px;
   }
 }
@@ -68,3 +116,15 @@
     @apply bg-line rounded-full;
   }
 }
+
+/* Markdown inside chat answers */
+.md > * + * { margin-top: 0.6rem; }
+.md h1, .md h2, .md h3 { font-weight: 600; font-size: 1rem; }
+.md ul { list-style: disc; padding-left: 1.2rem; }
+.md ol { list-style: decimal; padding-left: 1.4rem; }
+.md code { font-family: "IBM Plex Mono", monospace; font-size: 0.8em; background: rgb(var(--paper-200)); border-radius: 4px; padding: 0.1em 0.3em; }
+.md pre { overflow-x: auto; background: rgb(var(--paper-200)); border-radius: 8px; padding: 0.75rem; }
+.md pre code { padding: 0; background: none; }
+.md .table-wrap { overflow-x: auto; }
+.md table { border-collapse: collapse; font-size: 0.8rem; }
+.md th, .md td { border: 1px solid rgb(var(--line)); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }

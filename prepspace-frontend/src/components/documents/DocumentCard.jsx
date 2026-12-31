@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import StatusBadge from "./StatusBadge";
 import { IoDocumentOutline, IoTrashOutline, IoSparklesOutline } from "react-icons/io5";
 
 const formatSize = (bytes) => {
@@ -9,7 +10,7 @@ const formatSize = (bytes) => {
   return `${(kb / 1024).toFixed(1)} MB`;
 };
 
-const DocumentCard = ({ document, onDelete }) => {
+const DocumentCard = ({ document, onDelete, onRetry }) => {
   return (
     <div className="group card flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-pop">
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-pine-50 text-pine">
@@ -21,7 +22,13 @@ const DocumentCard = ({ document, onDelete }) => {
           {formatSize(document.fileSize)}
           {document.createdAt ? ` · Added ${new Date(document.createdAt).toLocaleDateString()}` : ""}
         </p>
+        <StatusBadge document={document} />
       </Link>
+      {document.status !== "processing" && document.status !== "ready" && (
+        <button onClick={() => onRetry?.(document)} className="btn-secondary !px-2.5 !py-1.5 !text-xs">
+          Index
+        </button>
+      )}
       <Link
         to={`/documents/${document._id}`}
         className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-paper-200 px-2.5 py-1.5 text-xs font-medium text-pine-700 hover:bg-pine-50 sm:flex"

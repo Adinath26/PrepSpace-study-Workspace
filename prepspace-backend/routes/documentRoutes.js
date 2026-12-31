@@ -1,24 +1,15 @@
 const express = require("express");
-const {
-  listDocuments,
-  createDocument,
-  getDocument,
-  updateDocument,
-  deleteDocument,
-} = require("../controllers/documentController");
+const c = require("../controllers/documentController");
 const { protect } = require("../middleware/auth");
-const { upload } = require("../config/multer");
-const { requireUploadedFile } = require("../middleware/uploadValidation");
+const { uploadLimiter } = require("../middleware/rateLimit");
+const { uploadSingle } = require("../config/multer");
 
 const router = express.Router();
-
 router.use(protect);
 
-router
-  .route("/")
-  .get(listDocuments)
-  .post(upload.single("file"), requireUploadedFile, createDocument);
-
-router.route("/:id").get(getDocument).put(updateDocument).delete(deleteDocument);
+router.route("/").get(c.listDocuments).post(uploadLimiter, uploadSingle, c.createDocument);
+router.get("/:id/file", c.getDocumentFile);
+router.post("/:id/reprocess", uploadLimiter, c.reprocessDocument);
+router.route("/:id").get(c.getDocument).put(c.updateDocument).delete(c.deleteDocument);
 
 module.exports = router;

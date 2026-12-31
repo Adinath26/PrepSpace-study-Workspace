@@ -28,6 +28,7 @@ const BreakdownItemSchema = new mongoose.Schema(
     correct: { type: Boolean, required: true },
     selectedOption: { type: String, default: null },
     correctAnswer: { type: String, required: true },
+    explanation: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -57,12 +58,9 @@ const QuizSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    documentId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Document",
-      required: true,
-      index: true,
-    },
+    // documentId for a single-document set, notebookId for a multi-document one.
+    documentId: { type: mongoose.Schema.Types.ObjectId, ref: "Document", index: true },
+    notebookId: { type: mongoose.Schema.Types.ObjectId, ref: "Notebook", index: true },
     title: {
       type: String,
       required: true,

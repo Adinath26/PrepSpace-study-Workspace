@@ -37,9 +37,9 @@ const Login = () => {
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Editorial side panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-pine-700 p-12 text-paper-50 lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#1B3931] p-12 text-[#F7F5EF] lg:flex">
         <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-paper-50/10 font-display text-base font-semibold">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 font-display text-base font-semibold">
             Ps
           </span>
           <span className="font-display text-xl font-semibold">PrepSpace</span>
@@ -49,13 +49,13 @@ const Login = () => {
           <h1 className="max-w-md font-display text-4xl leading-tight">
             Your notes, your PDFs, and an assistant that's actually read them.
           </h1>
-          <p className="mt-4 max-w-sm text-sm text-paper-100/80">
+          <p className="mt-4 max-w-sm text-sm text-white/80">
             Organize study material into notebooks, then ask questions grounded in exactly what you uploaded.
           </p>
         </div>
-        <p className="text-xs text-paper-100/50">A study workspace, built for exam season.</p>
+        <p className="text-xs text-white/50">A study workspace, built for exam season.</p>
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brass-400/10" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-paper-50/5" />
+        <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-white/5" />
       </div>
 
       {/* Form panel */}

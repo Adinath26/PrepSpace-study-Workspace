@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { IoLogOutOutline, IoPersonCircleOutline, IoChevronDown } from "react-icons/io5";
+import { getTheme, toggleTheme } from "../../utils/theme";
+import { IoMoonOutline, IoSunnyOutline, IoLogOutOutline, IoPersonCircleOutline, IoChevronDown } from "react-icons/io5";
 import { useAuth } from "../../context/AuthContext";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(getTheme);
 
   const handleLogout = () => {
     logout();
@@ -29,7 +31,14 @@ const Navbar = () => {
         <span className="font-display text-lg font-semibold text-ink-700">PrepSpace</span>
       </Link>
 
-      <div className="relative">
+      <div className="relative flex items-center gap-2">
+        <button
+          onClick={() => setTheme(toggleTheme())}
+          className="rounded-full p-2 text-ink-500 hover:bg-paper-200"
+          aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+        >
+          {theme === "dark" ? <IoSunnyOutline size={18} /> : <IoMoonOutline size={18} />}
+        </button>
         <button
           onClick={() => setMenuOpen((v) => !v)}
           className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-paper-200"

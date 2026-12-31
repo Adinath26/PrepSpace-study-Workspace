@@ -5,10 +5,11 @@ import { IoAddOutline, IoDocumentTextOutline, IoChevronBack, IoPencilOutline } f
 import AppLayout from "../components/layout/AppLayout";
 import DocumentCard from "../components/documents/DocumentCard";
 import UploadDocumentModal from "../components/documents/UploadDocumentModal";
+import useDocumentPolling from "../utils/useDocumentPolling";
 import EmptyState from "../components/common/EmptyState";
 import Spinner from "../components/common/Spinner";
 import { getNotebook, updateNotebook, deleteNotebook } from "../services/notebookService";
-import { getDocuments, deleteDocument } from "../services/documentService";
+import { getDocuments, deleteDocument, reprocessDocument } from "../services/documentService";
 
 const Notebook = () => {
   const { notebookId } = useParams();
@@ -38,6 +39,17 @@ const Notebook = () => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notebookId]);
+
+  useDocumentPolling(documents, notebookId, setDocuments);
+
+  const handleRetry = async (doc) => {
+    try {
+      const updated = await reprocessDocument(doc._id);
+      setDocuments((list) => list.map((d) => (d._id === updated._id ? updated : d)));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Couldn't start indexing.");
+    }
+  };
 
   const handleUploaded = (doc) => {
     setDocuments((prev) => [doc, ...prev]);
@@ -136,6 +148,11 @@ const Notebook = () => {
             {notebook.description && <p className="mt-1.5 text-sm text-ink-500">{notebook.description}</p>}
           </div>
           <div className="flex gap-2">
+            {documents.some((d) => d.status === "ready") && (
+              <Link className="btn-secondary" to={`/notebooks/${notebookId}/study`}>
+                Study all documents
+              </Link>
+            )}
             <button className="btn-secondary" onClick={handleDeleteNotebook}>
               Delete notebook
             </button>
@@ -159,7 +176,7 @@ const Notebook = () => {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {documents.map((doc) => (
-              <DocumentCard key={doc._id} document={doc} onDelete={handleDeleteDoc} />
+              <DocumentCard key={doc._id} document={doc} onDelete={handleDeleteDoc} onRetry={handleRetry} />
             ))}
           </div>
         )}

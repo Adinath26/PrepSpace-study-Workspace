@@ -20,11 +20,17 @@ export const API_PATHS = {
     GET: (id) => `/api/documents/${id}`,
     UPDATE: (id) => `/api/documents/${id}`,
     DELETE: (id) => `/api/documents/${id}`,
+    FILE: (id) => `/api/documents/${id}/file`,
+    REPROCESS: (id) => `/api/documents/${id}/reprocess`,
   },
   AI: {
     CHAT: "/api/ai/chat",
     FLASHCARDS: "/api/ai/flashcards",
     QUIZ: "/api/ai/quiz",
+    STREAM: "/api/ai/chat/stream",
+    CONVERSATIONS: "/api/ai/conversations",
+    SUMMARY: "/api/ai/summary",
+    EXPLAIN: "/api/ai/explain",
   },
   FLASHCARDS: {
     LIST: "/api/flashcards", // supports ?documentId=
