@@ -1,116 +1,102 @@
 const fs = require("fs");
+const fsp = require("fs/promises");
 const Document = require("../models/Document");
 const Notebook = require("../models/Notebook");
-const ChatHistory = require("../models/ChatHistory");
-const Flashcard = require("../models/Flashcard");
-const Quiz = require("../models/Quiz");
+const ingestion = require("../services/ingestionService");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
-const { extractTextFromPdf } = require("../utils/pdfParser");
-const { chunkText } = require("../utils/textChunker");
+
+const ownDocument = async (req) => {
+  const document = await Document.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!document) throw new ApiError(404, "Document not found.");
+  return document;
+};
 
 // GET /api/documents?notebookId=...
 const listDocuments = asyncHandler(async (req, res) => {
   const filter = { userId: req.user.id };
-  if (req.query.notebookId) filter.notebookId = req.query.notebookId;
-
-  const documents = await Document.find(filter).sort("-createdAt");
-  res.status(200).json({ documents });
+  if (typeof req.query.notebookId === "string") filter.notebookId = req.query.notebookId;
+  res.json({ documents: await Document.find(filter).sort("-createdAt") });
 });
 
-// POST /api/documents  (multipart: file, notebookId, title)
+// POST /api/documents  (multipart: file, notebookId, title). Indexing continues in the background.
 const createDocument = asyncHandler(async (req, res) => {
-  const { notebookId, title } = req.body;
-  const file = req.file;
+  const { file } = req;
+  try {
+    if (!file) throw new ApiError(400, "Attach a PDF file to upload.");
+    const { notebookId, title } = req.body;
+    if (typeof notebookId !== "string" || !notebookId) throw new ApiError(400, "notebookId is required.");
+    if (!(await Notebook.exists({ _id: notebookId, userId: req.user.id }))) {
+      throw new ApiError(404, "That notebook doesn't exist.");
+    }
 
-  // Confirm the notebook exists and belongs to this user before we let them
-  // attach a file to it.
-  const notebook = await Notebook.findOne({ _id: notebookId, userId: req.user.id });
-  if (!notebook) {
-    if (file) fs.unlink(file.path, () => {});
-    throw new ApiError(404, "That notebook doesn't exist.");
+    const header = Buffer.alloc(5);
+    const handle = await fsp.open(file.path, "r");
+    await handle.read(header, 0, 5, 0).finally(() => handle.close());
+    if (header.toString() !== "%PDF-") throw new ApiError(400, "That file isn't a valid PDF.");
+
+    const document = await Document.create({
+      userId: req.user.id,
+      notebookId,
+      title: (String(title || "").trim() || file.originalname).slice(0, 120),
+      originalFileName: file.originalname,
+      fileUrl: `/uploads/${file.filename}`,
+      fileSize: file.size,
+      mimeType: file.mimetype,
+      status: "processing",
+    });
+    ingestion.enqueue(document._id);
+    res.status(201).json({ document });
+  } catch (err) {
+    if (file) await fsp.rm(file.path, { force: true });
+    throw err;
   }
-
-  // Parse the PDF once at upload time so every later AI request is fast.
-  const { text, status } = await extractTextFromPdf(file.path);
-  const chunks = chunkText(text);
-
-  const document = await Document.create({
-    userId: req.user.id,
-    notebookId,
-    title: (title || file.originalname).trim().slice(0, 120),
-    originalFileName: file.originalname,
-    fileUrl: `/uploads/${file.filename}`,
-    storagePath: file.path,
-    fileSize: file.size,
-    mimeType: file.mimetype,
-    extractedText: text,
-    chunks,
-    textExtractionStatus: status,
-  });
-
-  // Don't leak internal fields / the full extracted text back to the client.
-  const safeDoc = document.toObject();
-  delete safeDoc.extractedText;
-  delete safeDoc.chunks;
-  delete safeDoc.storagePath;
-
-  res.status(201).json({ document: safeDoc });
 });
 
-// GET /api/documents/:id
 const getDocument = asyncHandler(async (req, res) => {
-  const document = await Document.findOne({ _id: req.params.id, userId: req.user.id });
-  if (!document) {
-    throw new ApiError(404, "Document not found.");
-  }
-  res.status(200).json({ document });
+  res.json({ document: await ownDocument(req) });
 });
 
-// PUT /api/documents/:id
+// GET /api/documents/:id/file — the only way to read an uploaded PDF.
+const getDocumentFile = asyncHandler(async (req, res) => {
+  const filePath = ingestion.filePathOf(await ownDocument(req));
+  if (!fs.existsSync(filePath)) throw new ApiError(404, "The file is missing on the server.");
+  res.set({ "Content-Type": "application/pdf", "Cache-Control": "private, no-store" });
+  res.sendFile(filePath);
+});
+
+const reprocessDocument = asyncHandler(async (req, res) => {
+  const document = await ownDocument(req);
+  if (ingestion.enqueue(document._id)) {
+    document.status = "processing";
+    document.processingError = "";
+    await document.save();
+  }
+  res.status(202).json({ document });
+});
+
 const updateDocument = asyncHandler(async (req, res) => {
+  const document = await ownDocument(req);
   const { title } = req.body;
-  const updates = {};
   if (title !== undefined) {
-    if (!title.trim()) throw new ApiError(400, "Title can't be empty.");
-    updates.title = title.trim().slice(0, 120);
+    if (typeof title !== "string" || !title.trim()) throw new ApiError(400, "Title can't be empty.");
+    document.title = title.trim().slice(0, 120);
+    await document.save();
   }
-
-  const document = await Document.findOneAndUpdate(
-    { _id: req.params.id, userId: req.user.id },
-    updates,
-    { new: true, runValidators: true }
-  );
-
-  if (!document) {
-    throw new ApiError(404, "Document not found.");
-  }
-  res.status(200).json({ document });
+  res.json({ document });
 });
 
-// DELETE /api/documents/:id
-// Cascades: removes the stored PDF from disk and any chat history,
-// flashcard sets, or quizzes generated from this document.
 const deleteDocument = asyncHandler(async (req, res) => {
-  const document = await Document.findOne({ _id: req.params.id, userId: req.user.id }).select(
-    "+storagePath"
-  );
-  if (!document) {
-    throw new ApiError(404, "Document not found.");
-  }
-
-  await Promise.all([
-    ChatHistory.deleteMany({ documentId: document._id }),
-    Flashcard.deleteMany({ documentId: document._id }),
-    Quiz.deleteMany({ documentId: document._id }),
-  ]);
-
-  if (document.storagePath && fs.existsSync(document.storagePath)) {
-    fs.unlink(document.storagePath, () => {});
-  }
-
-  await document.deleteOne();
-  res.status(200).json({ message: "Resource deleted." });
+  await ingestion.removeDocuments(req.user.id, [await ownDocument(req)]);
+  res.json({ message: "Resource deleted." });
 });
 
-module.exports = { listDocuments, createDocument, getDocument, updateDocument, deleteDocument };
+module.exports = {
+  listDocuments,
+  createDocument,
+  getDocument,
+  getDocumentFile,
+  reprocessDocument,
+  updateDocument,
+  deleteDocument,
+};

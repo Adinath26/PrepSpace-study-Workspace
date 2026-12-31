@@ -1,0 +1,211 @@
+{
+  "description": "Page-level relevance labels for eval/corpus.js. Items may use relevantChunkIds instead of relevant.",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "What is stored in a PCB?",
+      "relevant": [
+        {
+          "document": "os-processes.pdf",
+          "page": 1
+        }
+      ],
+      "expectedAnswer": "Process id, registers, program counter, priority and memory information."
+    },
+    {
+      "id": "q2",
+      "question": "Why is switching between threads cheaper than between processes?",
+      "relevant": [
+        {
+          "document": "os-processes.pdf",
+          "page": 2
+        }
+      ],
+      "expectedAnswer": "Threads share an address space, so it does not change."
+    },
+    {
+      "id": "q3",
+      "question": "What is the convoy effect?",
+      "relevant": [
+        {
+          "document": "os-processes.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Short jobs wait behind a long job under FCFS."
+    },
+    {
+      "id": "q4",
+      "question": "How can starvation be prevented in priority scheduling?",
+      "relevant": [
+        {
+          "document": "os-processes.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Ageing raises the priority of waiting processes."
+    },
+    {
+      "id": "q5",
+      "question": "How can a program bigger than RAM still run?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 1
+        }
+      ],
+      "expectedAnswer": "Virtual memory keeps only the parts in use in RAM."
+    },
+    {
+      "id": "q6",
+      "question": "What does the MMU do?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 1
+        }
+      ],
+      "expectedAnswer": "Translates logical addresses to physical addresses."
+    },
+    {
+      "id": "q7",
+      "question": "What is a TLB hit?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 2
+        }
+      ],
+      "expectedAnswer": "The page table entry is found in the TLB cache."
+    },
+    {
+      "id": "q8",
+      "question": "Compare paging and segmentation.",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 2
+        },
+        {
+          "document": "os-memory.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Fixed-size pages versus variable-sized logical segments; internal versus external fragmentation."
+    },
+    {
+      "id": "q9",
+      "question": "Which scheme suffers from scattered holes in free memory?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Segmentation (external fragmentation)."
+    },
+    {
+      "id": "q10",
+      "question": "What happens when the needed page is not loaded?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 4
+        }
+      ],
+      "expectedAnswer": "A page fault: the OS loads the page and restarts the instruction."
+    },
+    {
+      "id": "q11",
+      "question": "Explain Belady's anomaly.",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 4
+        }
+      ],
+      "expectedAnswer": "Under FIFO, more frames can cause more faults."
+    },
+    {
+      "id": "q12",
+      "question": "When does a computer spend its time swapping instead of working?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 4
+        }
+      ],
+      "expectedAnswer": "Thrashing."
+    },
+    {
+      "id": "q13",
+      "question": "What are the requirements for solving the critical section problem?",
+      "relevant": [
+        {
+          "document": "os-concurrency.pdf",
+          "page": 1
+        }
+      ],
+      "expectedAnswer": "Mutual exclusion, progress and bounded waiting."
+    },
+    {
+      "id": "q14",
+      "question": "Difference between mutex and semaphore",
+      "relevant": [
+        {
+          "document": "os-concurrency.pdf",
+          "page": 2
+        }
+      ],
+      "expectedAnswer": "A mutex has an owner; a semaphore is a counter any thread may signal."
+    },
+    {
+      "id": "q15",
+      "question": "List the Coffman conditions for deadlock.",
+      "relevant": [
+        {
+          "document": "os-concurrency.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Mutual exclusion, hold and wait, no preemption, circular wait."
+    },
+    {
+      "id": "q16",
+      "question": "How can two programs avoid waiting on each other forever?",
+      "relevant": [
+        {
+          "document": "os-concurrency.pdf",
+          "page": 3
+        }
+      ],
+      "expectedAnswer": "Deadlock prevention, for example lock ordering, or avoidance."
+    },
+    {
+      "id": "q17",
+      "question": "What overhead does a small time quantum cause?",
+      "relevant": [
+        {
+          "document": "os-processes.pdf",
+          "page": 3
+        },
+        {
+          "document": "os-processes.pdf",
+          "page": 2
+        }
+      ],
+      "expectedAnswer": "Frequent context switches, which do no useful work."
+    },
+    {
+      "id": "q18",
+      "question": "What is internal fragmentation?",
+      "relevant": [
+        {
+          "document": "os-memory.pdf",
+          "page": 2
+        }
+      ],
+      "expectedAnswer": "Unused space inside the last page of a process."
+    }
+  ]
+}

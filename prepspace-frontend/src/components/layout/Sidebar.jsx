@@ -36,7 +36,7 @@ const Sidebar = ({ refreshKey = 0, onNotebookCreated }) => {
   };
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-paper-100/70 px-3 py-5">
+    <aside className="hidden w-64 md:flex shrink-0 flex-col border-r border-line bg-paper-100/70 px-3 py-5">
       <nav className="mb-6 space-y-1">
         <NavLink
           to="/dashboard"

@@ -1,12 +1,12 @@
 const Flashcard = require("../models/Flashcard");
-const Document = require("../models/Document");
+const findParent = require("../utils/findParent");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 
 // GET /api/flashcards?documentId=...
 const listFlashcardSets = asyncHandler(async (req, res) => {
   const filter = { userId: req.user.id };
-  if (req.query.documentId) filter.documentId = req.query.documentId;
+  if (typeof req.query.documentId === "string") filter.documentId = req.query.documentId;
 
   const flashcardSets = await Flashcard.find(filter).sort("-createdAt");
   res.status(200).json({ flashcardSets });
@@ -23,16 +23,13 @@ const getFlashcardSet = asyncHandler(async (req, res) => {
 
 // POST /api/flashcards  — persists a set (usually just generated via /api/ai/flashcards)
 const createFlashcardSet = asyncHandler(async (req, res) => {
-  const { documentId, title, cards } = req.body;
+  const { documentId, notebookId, title, cards } = req.body;
 
-  if (!documentId || !Array.isArray(cards) || cards.length === 0) {
-    throw new ApiError(400, "documentId and a non-empty cards array are required.");
+  if (!(documentId || notebookId) || !Array.isArray(cards) || cards.length === 0) {
+    throw new ApiError(400, "documentId or notebookId, and a non-empty cards array are required.");
   }
 
-  const document = await Document.findOne({ _id: documentId, userId: req.user.id });
-  if (!document) {
-    throw new ApiError(404, "Document not found.");
-  }
+  const parent = await findParent(req.user.id, documentId, notebookId);
 
   const cleanCards = cards
     .filter((c) => c && c.question && c.answer)
@@ -44,8 +41,8 @@ const createFlashcardSet = asyncHandler(async (req, res) => {
 
   const flashcardSet = await Flashcard.create({
     userId: req.user.id,
-    documentId,
-    title: title?.trim() || `${document.title} — Flashcards`,
+    ...(documentId ? { documentId } : { notebookId }),
+    title: title?.trim() || `${parent.title || parent.name} — Flashcards`,
     cards: cleanCards,
   });
 
@@ -72,7 +69,7 @@ const updateFlashcardSet = asyncHandler(async (req, res) => {
   const flashcardSet = await Flashcard.findOneAndUpdate(
     { _id: req.params.id, userId: req.user.id },
     updates,
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 
   if (!flashcardSet) {

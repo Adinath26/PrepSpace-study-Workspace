@@ -1,53 +1,39 @@
 const multer = require("multer");
 const ApiError = require("../utils/ApiError");
+const logger = require("../utils/logger");
 
-const notFound = (req, res, next) => {
-  next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
-};
+const notFound = (req, res, next) => next(new ApiError(404, "Route not found."));
+
+/** Maps any error to a status and a message that is safe to show. */
+function describe(err) {
+  if (err instanceof multer.MulterError) {
+    return [400, err.code === "LIMIT_FILE_SIZE" ? "That file is too large." : "Invalid upload."];
+  }
+  if (err.name === "ValidationError") {
+    return [400, Object.values(err.errors).map((e) => e.message).join(" ")];
+  }
+  if (err.name === "CastError") return [400, "That resource id isn't valid."];
+  if (err.code === 11000) return [409, "This record already exists."];
+  if (err.type === "entity.parse.failed") return [400, "The request body isn't valid JSON."];
+  if (err.type === "entity.too.large") return [413, "The request is too large."];
+  if (err instanceof ApiError) return [err.statusCode, err.message];
+  return [500, "Something went wrong on our end."];
+}
 
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || 500;
-  let message = err.message || "Something went wrong on our end.";
-
-  // Mongoose validation errors → 400 with a readable message.
-  if (err.name === "ValidationError") {
-    statusCode = 400;
-    message = Object.values(err.errors)
-      .map((e) => e.message)
-      .join(" ");
+  const [status, message] = describe(err);
+  if (status >= 500) {
+    logger.error("request_failed", {
+      method: req.method,
+      path: req.path,
+      status,
+      name: err.name,
+      ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+    });
   }
-
-  // Mongoose bad ObjectId → 400 instead of a scary 500.
-  if (err.name === "CastError") {
-    statusCode = 400;
-    message = "That resource id isn't valid.";
-  }
-
-  // Duplicate key (e.g. email already registered) → 409.
-  if (err.code === 11000) {
-    statusCode = 409;
-    const field = Object.keys(err.keyValue || {})[0];
-    message = field ? `That ${field} is already in use.` : "This record already exists.";
-  }
-
-  // Multer-specific errors (file too large, wrong type, etc).
-  if (err instanceof multer.MulterError) {
-    statusCode = 400;
-    message =
-      err.code === "LIMIT_FILE_SIZE"
-        ? "That file is too large for the current upload limit."
-        : err.message;
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    console.error(err);
-  }
-
-  res.status(statusCode).json({
-    message,
-    ...(process.env.NODE_ENV !== "production" && { stack: err.stack }),
-  });
+  if (res.headersSent) return res.end();
+  res.status(status).json({ message });
 };
 
-module.exports = { notFound, errorHandler };
+module.exports = { notFound, errorHandler, describe };

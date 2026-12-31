@@ -7,7 +7,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Notebook from "./pages/Notebook";
-import Document from "./pages/Document";
+import Workspace from "./pages/Workspace";
 import Flashcards from "./pages/Flashcards";
 import Quiz from "./pages/Quiz";
 import QuizResults from "./pages/QuizResults";
@@ -59,10 +59,18 @@ function App() {
         }
       />
       <Route
+        path="/notebooks/:notebookId/study"
+        element={
+          <ProtectedRoute>
+            <Workspace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/documents/:documentId"
         element={
           <ProtectedRoute>
-            <Document />
+            <Workspace />
           </ProtectedRoute>
         }
       />

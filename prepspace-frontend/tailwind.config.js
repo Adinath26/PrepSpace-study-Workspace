@@ -1,41 +1,19 @@
 /** @type {import('tailwindcss').Config} */
+const c = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // Values live in index.css so that light and dark themes share class names.
       colors: {
-        // Core "study desk" palette — pine ink on warm paper, brass ribbon accent.
-        paper: {
-          DEFAULT: "#F7F5EF",
-          50: "#FFFFFF",
-          100: "#FDFCFA",
-          200: "#F0EDE3",
-        },
-        ink: {
-          DEFAULT: "#1C2333",
-          700: "#2B3247",
-          500: "#4B5468",
-          300: "#8890A0",
-        },
-        pine: {
-          DEFAULT: "#2F5D50",
-          50: "#EAF1EE",
-          100: "#D3E3DC",
-          400: "#3E7A69",
-          600: "#264E43",
-          700: "#1B3931",
-        },
-        brass: {
-          DEFAULT: "#C9A15A",
-          100: "#F3E7CE",
-          400: "#D9B579",
-          600: "#A97F3C",
-        },
-        clay: {
-          DEFAULT: "#B3423C",
-          100: "#F5DAD8",
-        },
-        line: "#E4E0D6",
+        paper: { DEFAULT: c("paper"), 50: c("paper-50"), 100: c("paper-100"), 200: c("paper-200") },
+        ink: { DEFAULT: c("ink"), 700: c("ink-700"), 500: c("ink-500"), 300: c("ink-300") },
+        pine: { DEFAULT: c("pine"), 50: c("pine-50"), 100: c("pine-100"), 400: c("pine-400"), 600: c("pine-600"), 700: c("pine-700") },
+        brass: { DEFAULT: c("brass"), 100: c("brass-100"), 400: c("brass-400"), 600: c("brass-600") },
+        clay: { DEFAULT: c("clay"), 100: c("clay-100") },
+        line: { DEFAULT: c("line") },
       },
       fontFamily: {
         display: ["\"Source Serif 4\"", "Georgia", "serif"],

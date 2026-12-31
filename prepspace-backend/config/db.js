@@ -1,26 +1,13 @@
 const mongoose = require("mongoose");
+const { env } = require("./env");
+const logger = require("../utils/logger");
 
-/**
- * Opens the single Mongoose connection used by the whole app.
- * Call once from server.js before the HTTP server starts accepting requests.
- */
+/** Opens the single Mongoose connection used by the whole app. */
 const connectDB = async () => {
-  const uri = process.env.MONGODB_URI;
-
-  if (!uri) {
-    throw new Error("MONGODB_URI is not set. Copy .env.example to .env and fill it in.");
-  }
-
   mongoose.set("strictQuery", true);
-
-  const conn = await mongoose.connect(uri);
-
-  console.log(`[db] MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
-
-  mongoose.connection.on("error", (err) => {
-    console.error("[db] MongoDB connection error:", err.message);
-  });
-
+  const conn = await mongoose.connect(env().MONGODB_URI);
+  logger.info("db_connected", { database: conn.connection.name });
+  mongoose.connection.on("error", (err) => logger.error("db_error", { name: err.name }));
   return conn;
 };
 

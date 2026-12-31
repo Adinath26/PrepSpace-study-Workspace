@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { IoChevronBack, IoAlbumsOutline } from "react-icons/io5";
+import backLink from "../utils/backLink";
 import AppLayout from "../components/layout/AppLayout";
 import FlashcardDeck from "../components/flashcards/FlashcardDeck";
 import EmptyState from "../components/common/EmptyState";
@@ -32,10 +33,10 @@ const Flashcards = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl px-6 py-10 sm:px-10">
         <Link
-          to={set?.documentId ? `/documents/${set.documentId}` : "/dashboard"}
+          to={backLink(set)}
           className="mb-6 inline-flex items-center gap-1 text-sm text-ink-500 hover:text-pine"
         >
-          <IoChevronBack size={15} /> Back to document
+          <IoChevronBack size={15} /> Back to study
         </Link>
 
         {loading ? (

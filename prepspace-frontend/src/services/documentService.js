@@ -39,3 +39,16 @@ export const deleteDocument = async (id) => {
   const { data } = await axiosInstance.delete(API_PATHS.DOCUMENTS.DELETE(id));
   return data;
 };
+
+export const getDocumentFile = async (id) => {
+  const { data } = await axiosInstance.get(API_PATHS.DOCUMENTS.FILE(id), {
+    responseType: "blob",
+    timeout: 120000,
+  });
+  return data;
+};
+
+export const reprocessDocument = async (id) => {
+  const { data } = await axiosInstance.post(API_PATHS.DOCUMENTS.REPROCESS(id));
+  return data.document;
+};

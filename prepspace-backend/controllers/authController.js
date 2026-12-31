@@ -10,14 +10,7 @@ const signToken = (userId) =>
 
 // POST /api/auth/register
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
-
-  if (!name?.trim() || !email?.trim() || !password) {
-    throw new ApiError(400, "Name, email, and password are all required.");
-  }
-  if (password.length < 6) {
-    throw new ApiError(400, "Password must be at least 6 characters.");
-  }
+  const { name, email, password } = req.valid;
 
   const existing = await User.findOne({ email: email.trim().toLowerCase() });
   if (existing) {
@@ -36,11 +29,7 @@ const register = asyncHandler(async (req, res) => {
 
 // POST /api/auth/login
 const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-
-  if (!email?.trim() || !password) {
-    throw new ApiError(400, "Email and password are required.");
-  }
+  const { email, password } = req.valid;
 
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
   if (!user) {

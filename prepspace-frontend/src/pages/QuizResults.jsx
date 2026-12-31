@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { IoChevronBack, IoCheckmarkCircle, IoCloseCircle, IoTrophyOutline } from "react-icons/io5";
+import backLink from "../utils/backLink";
 import AppLayout from "../components/layout/AppLayout";
 import Spinner from "../components/common/Spinner";
 import { getQuizResults } from "../services/quizService";
@@ -81,10 +82,10 @@ const QuizResults = () => {
     <AppLayout>
       <div className="mx-auto max-w-2xl px-6 py-10 sm:px-10">
         <Link
-          to={quiz?.documentId ? `/documents/${quiz.documentId}` : "/dashboard"}
+          to={backLink(quiz)}
           className="mb-6 inline-flex items-center gap-1 text-sm text-ink-500 hover:text-pine"
         >
-          <IoChevronBack size={15} /> Back to document
+          <IoChevronBack size={15} /> Back to study
         </Link>
 
         <div className="card p-8 text-center">
@@ -110,6 +111,7 @@ const QuizResults = () => {
                 )}
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink-700">{item.prompt || item.question}</p>
+                  {item.explanation && <p className="mt-1 text-xs text-ink-500">{item.explanation}</p>}
                   {!item.correct && (
                     <p className="mt-1 text-xs text-ink-500">
                       Correct answer: <span className="font-medium text-pine-700">{item.correctAnswer}</span>

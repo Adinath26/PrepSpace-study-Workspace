@@ -1,222 +1,55 @@
-# PrepSpace — AI-Powered Study Workspace
+# PrepSpace — AI study workspace with semantic RAG
 
-PrepSpace is a full-stack study platform that helps students organize PDF-based study material into notebooks and use AI to study the content through context-aware Q&A, flashcards, and quizzes.
+Upload PDF notes into notebooks and ask questions across one or many of them. Answers are built from retrieved passages and cite the document and page, and a click opens that page.
 
 ## Features
+- Notebooks, PDF upload, authenticated PDF viewer
+- Semantic, keyword (BM25) and hybrid (Reciprocal Rank Fusion) retrieval
+- Multi-document chat with follow-up question rewriting, streaming and saved history
+- Server-validated page citations
+- Summaries, concept explanations, topic-specific flashcards and quizzes (schema-validated)
+- Processing status and retry, light and dark themes, responsive layout
+- Retrieval evaluation script and automated tests
 
-* 📚 Organize study resources into subject-based notebooks
-* 📄 Upload and view PDF study material
-* 🤖 Ask context-aware questions about uploaded documents using Gemini
-* 💬 Maintain persistent chat history for document-based conversations
-* 📝 Generate AI-powered flashcards from study material
-* 🧠 Generate multiple-choice quizzes with difficulty selection
-* 🔐 JWT-based authentication and protected APIs
-* 👤 User-specific notebooks, documents, chats, flashcards, and quizzes
+## Stack
+React 18, Vite, Tailwind CSS · Node.js, Express · MongoDB Atlas, Mongoose 9, Atlas Vector Search · Gemini (`gemini-3.8-flash`, `gemini-embedding-2`) · unpdf, Zod, JWT, bcrypt, Multer
 
-## Tech Stack
+The RAG pipeline is written directly (no LangChain), and Gemini is called over REST.
 
-### Frontend
-
-* React 18
-* Vite
-* Tailwind CSS
-* React Router
-* Axios
-
-### Backend
-
-* Node.js
-* Express.js
-* MongoDB
-* Mongoose
-* JWT
-* bcrypt
-* Multer
-
-### AI & Document Processing
-
-* Google Gemini API
-* PDF text extraction using `pdf-parse`
-* Text chunking with overlapping chunks
-* Keyword-based retrieval for selecting relevant document content
-* Structured JSON generation for flashcards and quizzes
-
-## Architecture
-
-```text
-                        ┌──────────────────────┐
-                        │      React App       │
-                        │  React + Tailwind    │
-                        └──────────┬───────────┘
-                                   │ REST API
-                                   ▼
-                        ┌──────────────────────┐
-                        │   Express Backend    │
-                        │   Auth + Controllers │
-                        └──────┬───────┬───────┘
-                               │       │
-                    ┌──────────┘       └──────────────┐
-                    ▼                                 ▼
-          ┌─────────────────┐               ┌─────────────────┐
-          │ MongoDB /       │               │   Gemini API    │
-          │ Mongoose        │               │ AI Generation   │
-          └─────────────────┘               └─────────────────┘
-```
-
-## AI Study Mode
-
-PrepSpace uses a document-based retrieval workflow for AI-assisted study.
-
-```text
-PDF Upload
-    ↓
-PDF Text Extraction
-    ↓
-Overlapping Text Chunks
-    ↓
-Stored with Document
-    ↓
-Student Question
-    ↓
-Keyword-Based Relevant Chunk Selection
-    ↓
-Relevant Context + Recent Chat History
-    ↓
-Gemini API
-    ↓
-Context-Aware Response
-    ↓
-Persistent Chat History
-```
-
-For each question, relevant chunks are selected from the uploaded document and combined with recent conversation history before being sent to Gemini.
-
-The current implementation uses **keyword-based retrieval** rather than embeddings or a vector database.
-
-## Flashcards & Quizzes
-
-PrepSpace can generate revision material directly from uploaded study documents.
-
-### Flashcards
-
-Gemini generates question-answer pairs from the study material and returns them as structured JSON.
-
-### Quizzes
-
-Gemini generates multiple-choice questions with options, correct answers, explanations, and configurable difficulty. Quiz scoring is handled on the backend.
-
-## Authentication & Security
-
-* Passwords are hashed using bcrypt.
-* Authentication is handled using JWTs.
-* Private API routes require a valid Bearer token.
-* Resources are scoped to the authenticated user.
-* PDF uploads are restricted to PDF files and size-limited.
-* API errors are handled through centralized Express middleware.
-* Gemini API credentials are stored in environment variables.
-
-## Project Structure
-
-```text
-PrepSpace-study-Workspace/
-├── README.md
-├── prepspace-backend/
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── utils/
-│   ├── uploads/
-│   ├── server.js
-│   ├── .env.example
-│   └── package.json
-│
-└── prepspace-frontend/
-    ├── src/
-    │   ├── components/
-    │   ├── context/
-    │   ├── pages/
-    │   ├── services/
-    │   └── utils/
-    ├── .env.example
-    └── package.json
-```
-
-## Getting Started
-
-### Prerequisites
-
-* Node.js 18+
-* MongoDB
-* Gemini API key
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Adinath26/PrepSpace-study-Workspace.git
-cd PrepSpace-study-Workspace
-```
-
-### 2. Start the backend
+## Quick start
+Needs Node 20.19+, a Gemini API key and a MongoDB database. Full steps are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
 ```bash
 cd prepspace-backend
-npm install
-cp .env.example .env
-```
-
-Update `.env` with your MongoDB URI, JWT secret, and Gemini API key.
-
-Then start the server:
-
-```bash
+npm ci
+cp .env.example .env          # fill in MONGODB_URI, JWT_SECRET, GEMINI_API_KEY
+npm run create-index          # Atlas only
 npm run dev
-```
 
-The backend runs on:
-
-```text
-http://localhost:5000
-```
-
-### 3. Start the frontend
-
-Open another terminal:
-
-```bash
+# second terminal
 cd prepspace-frontend
-npm install
+npm ci
 cp .env.example .env
-npm run dev
+npm run dev                   # http://localhost:5173
 ```
 
-The frontend runs on:
+## Commands (backend)
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit and API tests. The API tests need MongoDB; they drop the test database |
+| `npm run lint` | ESLint |
+| `npm run evaluate` | Compare retrieval methods |
+| `npm run reindex` | Index documents uploaded before this version |
+| `npm run create-index` | Create the Atlas Vector Search index |
 
-```text
-http://localhost:5173
-```
+Tests use `TEST_MONGODB_URI` (default `mongodb://127.0.0.1:27017/prepspace_test`). Gemini is faked, so no key is needed.
 
-Set the frontend environment variable to point to your backend:
+## Deployment
+- **Database:** MongoDB Atlas, with the vector index from the setup guide.
+- **Backend:** any Node host that runs one long-lived instance with a **persistent disk** for `uploads/`. Set the variables from `.env.example`, `NODE_ENV=production`, `CLIENT_ORIGIN=<frontend URL>`. Start with `npm start`. Hosts with temporary disks lose uploaded PDFs on restart.
+- **Frontend:** `npm run build` and serve `dist/` from any static host, with all routes rewritten to `index.html`. Set `VITE_API_BASE_URL` before building.
 
-```env
-VITE_API_BASE_URL=http://localhost:5000
-```
+Indexing runs in an in-process queue and rate limits are held in memory, so run a single instance.
 
-## Future Improvements
-
-Potential improvements include:
-
-* Embedding-based semantic retrieval
-* Vector database integration
-* OCR support for scanned PDFs
-* More advanced document retrieval and ranking
-* Streaming AI responses
-* Improved AI response evaluation and validation
-
-## Author
-
-**Adinath Kulkarni**
-
-B.Tech Information Technology
-Netaji Subhas University of Technology
+## Documentation
+[Architecture](ARCHITECTURE.md) · [RAG pipeline](RAG_PIPELINE.md) · [Setup](SETUP_GUIDE.md) · [Interview prep](INTERVIEW_PREPARATION.md) · [Resume](RESUME.md)

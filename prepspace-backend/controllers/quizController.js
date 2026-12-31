@@ -1,20 +1,25 @@
 const Quiz = require("../models/Quiz");
-const Document = require("../models/Document");
+const findParent = require("../utils/findParent");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 
 // GET /api/quizzes?documentId=...
 const listQuizzes = asyncHandler(async (req, res) => {
   const filter = { userId: req.user.id };
-  if (req.query.documentId) filter.documentId = req.query.documentId;
+  if (typeof req.query.documentId === "string") filter.documentId = req.query.documentId;
 
-  const quizzes = await Quiz.find(filter).sort("-createdAt");
+  const quizzes = await Quiz.find(filter)
+    .select("-questions.correctAnswer -questions.explanation -lastAttempt")
+    .sort("-createdAt");
   res.status(200).json({ quizzes });
 });
 
 // GET /api/quizzes/:id
 const getQuiz = asyncHandler(async (req, res) => {
-  const quiz = await Quiz.findOne({ _id: req.params.id, userId: req.user.id });
+  // Answers stay on the server until the quiz is submitted.
+  const quiz = await Quiz.findOne({ _id: req.params.id, userId: req.user.id }).select(
+    "-questions.correctAnswer -questions.explanation -lastAttempt"
+  );
   if (!quiz) {
     throw new ApiError(404, "Quiz not found.");
   }
@@ -23,16 +28,13 @@ const getQuiz = asyncHandler(async (req, res) => {
 
 // POST /api/quizzes — persists a set of questions (usually just generated via /api/ai/quiz)
 const createQuiz = asyncHandler(async (req, res) => {
-  const { documentId, title, questions } = req.body;
+  const { documentId, notebookId, title, questions } = req.body;
 
-  if (!documentId || !Array.isArray(questions) || questions.length === 0) {
-    throw new ApiError(400, "documentId and a non-empty questions array are required.");
+  if (!(documentId || notebookId) || !Array.isArray(questions) || questions.length === 0) {
+    throw new ApiError(400, "documentId or notebookId, and a non-empty questions array are required.");
   }
 
-  const document = await Document.findOne({ _id: documentId, userId: req.user.id });
-  if (!document) {
-    throw new ApiError(404, "Document not found.");
-  }
+  const parent = await findParent(req.user.id, documentId, notebookId);
 
   const cleanQuestions = questions
     .filter((q) => q && (q.prompt || q.question) && Array.isArray(q.options) && q.correctAnswer)
@@ -53,8 +55,8 @@ const createQuiz = asyncHandler(async (req, res) => {
 
   const quiz = await Quiz.create({
     userId: req.user.id,
-    documentId,
-    title: title?.trim() || `${document.title} — Quiz`,
+    ...(documentId ? { documentId } : { notebookId }),
+    title: title?.trim() || `${parent.title || parent.name} — Quiz`,
     questions: cleanQuestions,
   });
 
@@ -78,6 +80,7 @@ function buildBreakdown(quiz, answers) {
       correct,
       selectedOption,
       correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
     };
   });
 
@@ -88,7 +91,7 @@ function buildBreakdown(quiz, answers) {
 const submitQuiz = asyncHandler(async (req, res) => {
   const { answers } = req.body;
 
-  if (!Array.isArray(answers) || answers.length === 0) {
+  if (!Array.isArray(answers) || answers.length === 0 || !answers.every((a) => a?.questionId)) {
     throw new ApiError(400, "answers must be a non-empty array of {questionId, selectedOption}.");
   }
 

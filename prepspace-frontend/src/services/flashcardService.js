@@ -13,9 +13,10 @@ export const getFlashcardSet = async (id) => {
   return data.flashcardSet ?? data;
 };
 
-export const saveFlashcardSet = async ({ documentId, title, cards }) => {
+export const saveFlashcardSet = async ({ documentId, notebookId, title, cards }) => {
   const { data } = await axiosInstance.post(API_PATHS.FLASHCARDS.CREATE, {
     documentId,
+    notebookId,
     title,
     cards,
   });

@@ -55,7 +55,7 @@ const UploadDocumentModal = ({ open, onClose, notebookId, onUploaded }) => {
         title: title.trim() || file.name,
         onUploadProgress: setProgress,
       });
-      toast.success("Resource added.");
+      toast.success("Uploaded. Indexing has started.");
       onUploaded?.(doc);
       reset();
     } catch (err) {

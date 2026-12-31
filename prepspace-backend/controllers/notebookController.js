@@ -1,4 +1,3 @@
-const fs = require("fs");
 const mongoose = require("mongoose");
 const Notebook = require("../models/Notebook");
 const Document = require("../models/Document");
@@ -7,6 +6,7 @@ const Flashcard = require("../models/Flashcard");
 const Quiz = require("../models/Quiz");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
+const { removeDocuments } = require("../services/ingestionService");
 
 // GET /api/notebooks
 const listNotebooks = asyncHandler(async (req, res) => {
@@ -72,7 +72,7 @@ const updateNotebook = asyncHandler(async (req, res) => {
   const notebook = await Notebook.findOneAndUpdate(
     { _id: req.params.id, userId: req.user.id },
     updates,
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 
   if (!notebook) {
@@ -81,32 +81,16 @@ const updateNotebook = asyncHandler(async (req, res) => {
   res.status(200).json({ notebook });
 });
 
-// DELETE /api/notebooks/:id
-// Cascades: deletes every document (and its file on disk), chat history,
-// flashcard set, and quiz that belongs to this notebook — no orphans left behind.
+// DELETE /api/notebooks/:id — removes its documents, chunks, files and study material.
 const deleteNotebook = asyncHandler(async (req, res) => {
   const notebook = await Notebook.findOne({ _id: req.params.id, userId: req.user.id });
   if (!notebook) {
     throw new ApiError(404, "Notebook not found.");
   }
 
-  const documents = await Document.find({ notebookId: notebook._id, userId: req.user.id }).select(
-    "+storagePath"
-  );
-  const documentIds = documents.map((d) => d._id);
-
-  await Promise.all([
-    ChatHistory.deleteMany({ documentId: { $in: documentIds } }),
-    Flashcard.deleteMany({ documentId: { $in: documentIds } }),
-    Quiz.deleteMany({ documentId: { $in: documentIds } }),
-  ]);
-
-  for (const doc of documents) {
-    if (doc.storagePath && fs.existsSync(doc.storagePath)) {
-      fs.unlink(doc.storagePath, () => {});
-    }
-  }
-  await Document.deleteMany({ notebookId: notebook._id, userId: req.user.id });
+  const mine = { userId: req.user.id, notebookId: notebook._id };
+  await removeDocuments(req.user.id, await Document.find(mine).lean());
+  await Promise.all([ChatHistory.deleteMany(mine), Flashcard.deleteMany(mine), Quiz.deleteMany(mine)]);
   await notebook.deleteOne();
 
   res.status(200).json({ message: "Notebook and its resources were deleted." });
